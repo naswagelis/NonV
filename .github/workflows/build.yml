@@ -25,6 +25,8 @@ jobs:
           sed -i 's|api(project(":relay:Protocol:bedrock-connection"))|api("org.allaymc.protocol:bedrock-connection:1.26.50-R1")|' src/relay/build.gradle.kts
           rm -rf src/relay/Protocol/bedrock-connection
           sed -i 's|override fun onDisconnect(reason: CharSequence)|override fun onDisconnect(reason: String)|g' src/relay/src/main/kotlin/com/retrivedmods/wrelay/WRelaySession.kt
+          sed -i '/^import net\.kyori\.adventure\.text\.Component$/d' src/relay/src/main/kotlin/com/retrivedmods/wrelay/listener/OnlineLoginPacketListener.kt
+          sed -i 's|^\(.*cameraPresetDefinitions = cameraDefinitions\)|// \1|' src/relay/src/main/kotlin/com/retrivedmods/wrelay/listener/GamingPacketHandler.kt
           sed -i 's|^import com.retrivedmods.wclient.game.Module$|import com.retrivedmods.wclient.game.InterceptablePacket\nimport com.retrivedmods.wclient.game.Module|' src/app/src/main/java/com/retrivedmods/wclient/game/module/misc/ChatBindModules.kt
           sed -i 's|^    override fun onDisabled() = Unit$|    override fun onDisabled() = Unit\n\n    override fun beforePacketBound(interceptablePacket: InterceptablePacket) = Unit|' src/app/src/main/java/com/retrivedmods/wclient/game/module/misc/ChatBindModules.kt
           sed -i 's|level\.playerMap\[e\.uuid\]?\.name?\.takeIf|level.playerMap[e.uuid]?.name?.toString()?.takeIf|' src/app/src/main/java/com/retrivedmods/wclient/game/module/visual/PvpVisuals.kt
