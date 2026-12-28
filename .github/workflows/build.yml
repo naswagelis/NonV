@@ -19,16 +19,18 @@ jobs:
           mkdir -p src
           unzip -o Zclient-1.26-fix.zip -d src
 
-      - name: Fix Kotlin and Java toolchain errors
+      - name: Fix Kotlin, Java, and toolchain errors
         run: |
           sed -i 's|^import com.retrivedmods.wclient.game.Module$|import com.retrivedmods.wclient.game.InterceptablePacket\nimport com.retrivedmods.wclient.game.Module|' src/app/src/main/java/com/retrivedmods/wclient/game/module/misc/ChatBindModules.kt
           sed -i 's|^    override fun onDisabled() = Unit$|    override fun onDisabled() = Unit\n\n    override fun beforePacketBound(interceptablePacket: InterceptablePacket) = Unit|' src/app/src/main/java/com/retrivedmods/wclient/game/module/misc/ChatBindModules.kt
           sed -i 's|level\.playerMap\[e\.uuid\]?\.name?\.takeIf|level.playerMap[e.uuid]?.name?.toString()?.takeIf|' src/app/src/main/java/com/retrivedmods/wclient/game/module/visual/PvpVisuals.kt
           sed -i 's|^package com\.retrivedmods\.wclient\.overlay\.gui\.classic$|package com.retrivedmods.wclient.overlay.gui.classic\n\nimport com.retrivedmods.wclient.util.hint|' src/app/src/main/java/com/retrivedmods/wclient/overlay/gui/classic/OverlayClickGUI.kt
+          sed -i 's|this\.packetHandler\.onDisconnect(this\.disconnectReason);|this.packetHandler.onDisconnect(this.disconnectReason == null ? null : this.disconnectReason.toString());|' src/relay/Protocol/bedrock-connection/src/main/java/org/cloudburstmc/protocol/bedrock/BedrockSession.java
+          sed -i 's|== PacketSignal\.UNHANDLED|== org.cloudburstmc.protocol.bedrock.packet.PacketSignal.UNHANDLED|' src/relay/Protocol/bedrock-connection/src/main/java/org/cloudburstmc/protocol/bedrock/BedrockSession.java
+          sed -i 's|packet\.setKickMessage(finalReason);|packet.setKickMessage(finalReason.toString());|' src/relay/Protocol/bedrock-connection/src/main/java/org/cloudburstmc/protocol/bedrock/BedrockServerSession.java
           sed -i 's|JavaLanguageVersion.of(17)|JavaLanguageVersion.of(21)|g' src/relay/build.gradle.kts
           sed -i 's|jvmToolchain(17)|jvmToolchain(21)|g' src/relay/build.gradle.kts
           sed -i 's|JavaLanguageVersion.of(8)|JavaLanguageVersion.of(21)|g' src/relay/Protocol/bedrock-connection/build.gradle.kts
-          sed -i 's|JavaLanguageVersion.of(8)|JavaLanguageVersion.of(21)|g' src/relay/Protocol/common/build.gradle.kts
 
       - name: Set up JDK 8
         id: jdk8
@@ -60,6 +62,17 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon \
             -Porg.gradle.java.installations.paths="${{ steps.jdk8.outputs.path }},${{ steps.jdk17.outputs.path }},${{ steps.jdk21.outputs.path }}"
+
+      - name: Inspect BedrockPacketDefinition
+        if: failure()
+        run: |
+          JAR=$(find ~/.gradle/caches -name "bedrock-codec-1.26.50-R1.jar" | head -n 1)
+          if [ -n "$JAR" ]; then
+            echo "Found JAR: $JAR"
+            javap -cp "$JAR" org.cloudburstmc.protocol.bedrock.codec.BedrockPacketDefinition || true
+          else
+            echo "bedrock-codec-1.26.50-R1.jar not found"
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
