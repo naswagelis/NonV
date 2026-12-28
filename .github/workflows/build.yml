@@ -33,6 +33,7 @@ jobs:
           sed -i 's|org\.cloudburstmc\.protocol\.common\.SimpleDefinitionRegistry|org.cloudburstmc.protocol.bedrock.definition.SimpleDefinitionRegistry|g' src/relay/src/main/kotlin/com/retrivedmods/wrelay/definition/Definitions.kt src/relay/src/main/kotlin/com/retrivedmods/wrelay/listener/GamingPacketHandler.kt
           sed -i 's|definitions\.get(definition\.runtimeId)|definitions.get(definition.runtimeId())|' src/relay/src/main/kotlin/com/retrivedmods/wrelay/definition/NbtBlockDefinitionRegistry.kt
           sed -i 's|override fun getRuntimeId(): Int|override fun runtimeId(): Int|' src/relay/src/main/kotlin/com/retrivedmods/wrelay/definition/NbtBlockDefinitionRegistry.kt
+          sed -i '/@JvmRecord/d' src/relay/src/main/kotlin/com/retrivedmods/wrelay/definition/NbtBlockDefinitionRegistry.kt
           sed -i '52,60s|^|// |' src/relay/src/main/kotlin/com/retrivedmods/wrelay/listener/GamingPacketHandler.kt
           sed -i 's|^import com.retrivedmods.wclient.game.Module$|import com.retrivedmods.wclient.game.InterceptablePacket\nimport com.retrivedmods.wclient.game.Module|' src/app/src/main/java/com/retrivedmods/wclient/game/module/misc/ChatBindModules.kt
           sed -i 's|^    override fun onDisabled() = Unit$|    override fun onDisabled() = Unit\n\n    override fun beforePacketBound(interceptablePacket: InterceptablePacket) = Unit|' src/app/src/main/java/com/retrivedmods/wclient/game/module/misc/ChatBindModules.kt
@@ -69,8 +70,16 @@ jobs:
         working-directory: src
         run: |
           chmod +x gradlew
+          set +e
           ./gradlew assembleDebug --no-daemon \
-            -Porg.gradle.java.installations.paths="${{ steps.jdk8.outputs.path }},${{ steps.jdk17.outputs.path }},${{ steps.jdk21.outputs.path }}"
+            -Porg.gradle.java.installations.paths="${{ steps.jdk8.outputs.path }},${{ steps.jdk17.outputs.path }},${{ steps.jdk21.outputs.path }}" \
+            > build.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            echo "=== ONLY ERRORS ==="
+            grep -E "^e:|error:" build.log | head -n 40 || tail -n 40 build.log
+            exit $rc
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
