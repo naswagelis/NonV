@@ -24,9 +24,16 @@ jobs:
           sed -i '/":relay:Protocol:bedrock-connection",/d' src/settings.gradle.kts
           sed -i 's|api(project(":relay:Protocol:bedrock-connection"))|api("org.allaymc.protocol:bedrock-connection:1.26.50-R1")|' src/relay/build.gradle.kts
           rm -rf src/relay/Protocol/bedrock-connection
+          sed -i '/^import net\.kyori\.adventure\.text\.Component$/d' src/relay/src/main/kotlin/com/retrivedmods/wrelay/WRelaySession.kt
           sed -i 's|override fun onDisconnect(reason: CharSequence)|override fun onDisconnect(reason: String)|g' src/relay/src/main/kotlin/com/retrivedmods/wrelay/WRelaySession.kt
+          sed -i 's|\.skipBytes(wrapper\.headerLength)|.skipBytes(wrapper.headerLength.toInt())|g' src/relay/src/main/kotlin/com/retrivedmods/wrelay/WRelaySession.kt
           sed -i '/^import net\.kyori\.adventure\.text\.Component$/d' src/relay/src/main/kotlin/com/retrivedmods/wrelay/listener/OnlineLoginPacketListener.kt
-          sed -i 's|^\(.*cameraPresetDefinitions = cameraDefinitions\)|// \1|' src/relay/src/main/kotlin/com/retrivedmods/wrelay/listener/GamingPacketHandler.kt
+          sed -i 's|org\.cloudburstmc\.protocol\.common\.DefinitionRegistry|org.cloudburstmc.protocol.bedrock.definition.DefinitionRegistry|g' src/relay/src/main/kotlin/com/retrivedmods/wrelay/definition/Definitions.kt src/relay/src/main/kotlin/com/retrivedmods/wrelay/definition/NbtBlockDefinitionRegistry.kt
+          sed -i 's|org\.cloudburstmc\.protocol\.common\.NamedDefinition|org.cloudburstmc.protocol.bedrock.definition.NamedDefinition|g' src/relay/src/main/kotlin/com/retrivedmods/wrelay/definition/Definitions.kt
+          sed -i 's|org\.cloudburstmc\.protocol\.common\.SimpleDefinitionRegistry|org.cloudburstmc.protocol.bedrock.definition.SimpleDefinitionRegistry|g' src/relay/src/main/kotlin/com/retrivedmods/wrelay/definition/Definitions.kt src/relay/src/main/kotlin/com/retrivedmods/wrelay/listener/GamingPacketHandler.kt
+          sed -i 's|definitions\.get(definition\.runtimeId)|definitions.get(definition.runtimeId())|' src/relay/src/main/kotlin/com/retrivedmods/wrelay/definition/NbtBlockDefinitionRegistry.kt
+          sed -i 's|override fun getRuntimeId(): Int|override fun runtimeId(): Int|' src/relay/src/main/kotlin/com/retrivedmods/wrelay/definition/NbtBlockDefinitionRegistry.kt
+          sed -i '52,60s|^|// |' src/relay/src/main/kotlin/com/retrivedmods/wrelay/listener/GamingPacketHandler.kt
           sed -i 's|^import com.retrivedmods.wclient.game.Module$|import com.retrivedmods.wclient.game.InterceptablePacket\nimport com.retrivedmods.wclient.game.Module|' src/app/src/main/java/com/retrivedmods/wclient/game/module/misc/ChatBindModules.kt
           sed -i 's|^    override fun onDisabled() = Unit$|    override fun onDisabled() = Unit\n\n    override fun beforePacketBound(interceptablePacket: InterceptablePacket) = Unit|' src/app/src/main/java/com/retrivedmods/wclient/game/module/misc/ChatBindModules.kt
           sed -i 's|level\.playerMap\[e\.uuid\]?\.name?\.takeIf|level.playerMap[e.uuid]?.name?.toString()?.takeIf|' src/app/src/main/java/com/retrivedmods/wclient/game/module/visual/PvpVisuals.kt
